@@ -1,9 +1,10 @@
-# FocusLock database: Phases 1-2
+# FocusLock database: Phases 1-3
 
 Phase 1: identity, family, platforms, devices, base audit.
 Phase 2: blocking categories, rules, targets, device assignments, schedules.
+Phase 3: immutable policy versions, device sync state, transactional policy-job outbox.
 
-**Status: no SQL has been run on Supabase.** Tests pass on a disposable local PostgreSQL 18
+**Status: no SQL has been run on Supabase.** Tests pass on a disposable local PostgreSQL
 with the local auth stub. They have not been run on Supabase.
 
 ## Apply (only after review and approval)
@@ -12,9 +13,13 @@ with the local auth stub. They have not been run on Supabase.
    psql in the same order also works.
 3. Settings > API: exposed schemas must NOT include `private`.
 4. Auth: enable Email and Google providers.
-5. Run `supabase/tests/001_phase1_tests.sql` and `002_phase2_tests.sql` with psql on a
-   disposable database. `supabase/tests/local/` is for plain local Postgres only, never for Supabase.
+5. Run `supabase/tests/001_phase1_tests.sql` and `002_phase2_tests.sql`,
+   `003_phase3_tests.sql` with psql on a disposable database. `supabase/tests/local/` is for plain local Postgres only, never for Supabase.
 
 If a file fails, its transaction rolls back; fix with review before continuing.
 
-See `docs/` for manifest, ERD, schema reference and security decisions.
+## After Phase 3
+Policies are only published once a trusted worker runs (not part of this repository yet).
+Migration 0018 queues builds for existing devices. See `docs/POLICY_SYNC.md`.
+
+See `docs/` for manifest, ERD, schema reference, policy sync and security decisions.

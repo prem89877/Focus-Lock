@@ -1,4 +1,4 @@
-# ERD (Phases 1-2)
+# ERD (Phases 1-3)
 
 ```mermaid
 erDiagram
@@ -21,6 +21,12 @@ erDiagram
   BLOCKING_RULES ||--o{ RULE_DEVICE_ASSIGNMENTS : "assigned through"
   DEVICES ||--o{ RULE_DEVICE_ASSIGNMENTS : "receives"
   BLOCKING_RULES ||--o{ RULE_SCHEDULES : "active during"
+  DEVICES ||--o{ ENFORCEMENT_POLICIES : "has versions"
+  DEVICES ||--o| DEVICE_SYNC_STATES : "reports through"
+  ENFORCEMENT_POLICIES |o--o{ DEVICE_SYNC_STATES : "target and applied"
+  DEVICES ||--o{ POLICY_GENERATION_JOBS : "queued builds"
+  ENFORCEMENT_POLICIES |o--o{ POLICY_GENERATION_JOBS : "result"
 ```
 
 `private.audit_events` has no foreign keys on purpose.
+`policy_generation_jobs` is in `private`. Policy `scope_id` has no foreign key, so rows stay immutable.

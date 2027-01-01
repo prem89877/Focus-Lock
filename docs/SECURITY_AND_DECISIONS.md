@@ -48,9 +48,31 @@
 - Rule modes (flexible, timed, cooldown, accountability) are not in the Phase 2 scope and have
   no column yet; they need a forward migration before unlock behaviour is built.
 - Plan quotas (Free: 10 personal rules) are not enforced until billing tables exist.
-- Change capture is a no-op hook (`private.on_policy_change`). Nothing is queued until Phase 3,
-  which must add the outbox and build reconciliation jobs for all existing rules and devices.
+- Change capture was a no-op until Phase 3 (0015). Earlier changes are not replayed; 0018
+  queues one build per existing active device.
 - `revision` counts rule, target, schedule and assignment changes, not category catalog changes.
 - A browser extension covers only its own browser. iOS enforcement needs Apple's Family
   Controls entitlement and on-device authorisation.
 - Concurrent-session races were reasoned about but not load tested.
+
+## Phase 3: controls
+- Policy rows cannot be updated, deleted or truncated (trigger), except deletion along with
+  their device. A database owner can still disable triggers.
+- Clients have read-only access. service_role can only write through definer functions.
+- A personal-scope policy is never readable by family admins.
+- Device reports need a valid credential, a higher sequence number, a non-older version and
+  the matching checksum.
+
+## Phase 3: assumptions made (please confirm)
+1. One policy per device (not one per user or family). Versions count per device.
+2. A family member can read the family-scope policy of their own device.
+3. An unchanged compiled document does not create a new version.
+4. Jobs retry 8 times with exponential backoff (30 seconds, capped at 1 hour), then stay failed.
+5. Default stale threshold is 24 hours; the server must schedule `mark_stale_device_syncs`.
+
+## Phase 3: limits and risks
+- No worker exists yet, so nothing is published until the Next.js server is built.
+- `applied` is the device's own claim. A modified client can report falsely.
+- The checksum detects corruption; it is not a signature.
+- Concurrency was designed for (row locks, skip locked, unique indexes) but not load tested.
+  A rare deadlock between concurrent changes is possible; callers should retry on 40P01.

@@ -1,4 +1,4 @@
-# Schema reference (Phases 1-2)
+# Schema reference (Phases 1-3)
 
 Column types, constraints and indexes are defined in the migrations; this is the map.
 
@@ -16,6 +16,9 @@ Column types, constraints and indexes are defined in the migrations; this is the
 | public.rule_targets | category, domain, app or iOS selection | as rule; others' iOS selections: managers only | functions only |
 | public.rule_device_assignments | rule to device | managers; own device | functions only |
 | public.rule_schedules | weekdays, local window, IANA zone | as rule | functions only |
+| public.enforcement_policies | immutable per-device policy versions | own; family owner/admin for family scope | worker function only |
+| public.device_sync_states | target/applied version, status, errors | own device; owner/admin for family device | functions only |
+| private.policy_generation_jobs | policy build outbox | service_role read | triggers and worker functions |
 | private.device_credentials | secret hashes | none | server functions only |
 | private.audit_events | security events | service_role read | definer functions only |
 
@@ -32,18 +35,23 @@ remove_rule_target, assign_rule_to_device, unassign_rule_from_device, add_rule_s
 update_rule_schedule, delete_rule_schedule.
 
 ## Functions (service_role only)
-issue_device_credential, verify_device_credential, revoke_device_credentials.
+issue_device_credential, verify_device_credential, revoke_device_credentials,
+claim_policy_jobs, get_policy_build_input, complete_policy_job, fail_policy_job,
+retry_failed_policy_job, get_policy_job_health, reconcile_policy_jobs,
+fetch_device_policy, report_device_sync, reset_device_sync_state, mark_stale_device_syncs.
 
 ## Status values
 - membership: active, left (reserved), removed. "Active" = status active and family active.
 - device: active, revoked (terminal). Quota counting (later) uses active only.
+- sync state: pending, applied, failed, stale, revoked.
+- job: pending, processing, succeeded, failed, superseded, cancelled.
 
 ## Schedule semantics
 - `days_of_week`: ISO 1 (Monday) to 7 (Sunday), the day on which the window starts.
 - `end_time` earlier than `start_time` = overnight, ends the next day. `00:00`-`24:00` = full day.
 - Equal start and end is rejected. Times are wall-clock in `timezone`.
 - A rule with no schedule applies at all times while enabled.
-- DST: the policy compiler (Phase 3) must define behaviour for skipped or repeated local times.
+- DST behaviour is defined in `POLICY_SYNC.md`.
 
 ## Target identifiers
 | Platform | Accepted `app_identifier` |

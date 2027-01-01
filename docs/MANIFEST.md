@@ -15,5 +15,10 @@
 | 0011_rule_device_assignments_schedules.sql | assignments, schedules, scope-change pruning | 0010 |
 | 0012_rule_rls_policies_and_grants.sql | rule grants and RLS | 0011 |
 | 0013_rule_functions.sql | rule write functions | 0007, 0012 |
+| 0014_policies_and_sync_states.sql | policy versions, device sync state, immutability, RLS | 0006, 0012 |
+| 0015_policy_generation_outbox.sql | outbox, change-capture replacement, device triggers | 0011, 0014 |
+| 0016_policy_worker_functions.sql | claim, build input, publish, retry, health | 0015 |
+| 0017_device_sync_functions.sql | policy fetch, status report, recovery, staleness | 0008, 0014 |
+| 0018_policy_reconciliation.sql | initial builds for existing devices | 0015 |
 
-Phase 3 continues at 0014. Never edit an applied migration.
+Phase 4 continues at 0019. Never edit an applied migration.
