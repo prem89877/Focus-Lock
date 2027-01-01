@@ -1,4 +1,4 @@
-# Schema reference (Phase 1)
+# Schema reference (Phases 1-2)
 
 Column types, constraints and indexes are defined in the migrations; this is the map.
 
@@ -10,15 +10,26 @@ Column types, constraints and indexes are defined in the migrations; this is the
 | public.family_invitations | token hash, expiry, state | owner/admin, hash excluded | functions only |
 | public.platforms | platform lookup | signed-in users | none |
 | public.devices | device, family assignment, status | own; owner/admin see family and pending | name; rest via functions |
+| public.blocking_categories | system catalog | active ones | service_role only |
+| public.category_entries | domains and app ids of a category | of active categories | service_role only |
+| public.blocking_rules | rule intent, personal XOR family, revision | managers; users of assigned devices | functions only |
+| public.rule_targets | category, domain, app or iOS selection | as rule; others' iOS selections: managers only | functions only |
+| public.rule_device_assignments | rule to device | managers; own device | functions only |
+| public.rule_schedules | weekdays, local window, IANA zone | as rule | functions only |
 | private.device_credentials | secret hashes | none | server functions only |
 | private.audit_events | security events | service_role read | definer functions only |
+
+"Manager" = owner of a personal rule, or owner/admin of the rule's family.
 
 ## Functions (authenticated)
 ensure_my_profile, create_family, create_family_invitation, revoke_family_invitation,
 accept_family_invitation, list_family_members, change_family_member_role,
 transfer_family_ownership, remove_family_member, archive_family, register_device,
 request_device_family_assignment, cancel_device_family_request,
-decide_device_family_request, unassign_family_device, revoke_device.
+decide_device_family_request, unassign_family_device, revoke_device,
+create_blocking_rule, update_blocking_rule, delete_blocking_rule, add_rule_target,
+remove_rule_target, assign_rule_to_device, unassign_rule_from_device, add_rule_schedule,
+update_rule_schedule, delete_rule_schedule.
 
 ## Functions (service_role only)
 issue_device_credential, verify_device_credential, revoke_device_credentials.
@@ -26,3 +37,21 @@ issue_device_credential, verify_device_credential, revoke_device_credentials.
 ## Status values
 - membership: active, left (reserved), removed. "Active" = status active and family active.
 - device: active, revoked (terminal). Quota counting (later) uses active only.
+
+## Schedule semantics
+- `days_of_week`: ISO 1 (Monday) to 7 (Sunday), the day on which the window starts.
+- `end_time` earlier than `start_time` = overnight, ends the next day. `00:00`-`24:00` = full day.
+- Equal start and end is rejected. Times are wall-clock in `timezone`.
+- A rule with no schedule applies at all times while enabled.
+- DST: the policy compiler (Phase 3) must define behaviour for skipped or repeated local times.
+
+## Target identifiers
+| Platform | Accepted `app_identifier` |
+|---|---|
+| android | package name |
+| macos | bundle id |
+| windows | `name.exe` or Store AUMID, stored lower-case |
+| ios | none; use `ios_selection` (opaque reference) |
+| chrome, edge, firefox | none; domains only |
+
+Domains are lower-case host names (use punycode for international names).

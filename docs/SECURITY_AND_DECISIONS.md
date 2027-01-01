@@ -28,3 +28,29 @@
 - A failed invitation attempt leaves no audit row (transaction rolls back). Rate limit in Next.js.
 - Device credential functions trust the server to check user ownership first.
 - No quotas yet (later phase): a user can register unlimited devices/families for now.
+
+## Phase 2: controls
+- Rule tables have no client write grants; writes go through definer functions.
+- Device eligibility is enforced by triggers (so direct server inserts are checked too),
+  with a share lock on the device. Lock order: family/profile, device, rule.
+- Members cannot edit, delete, disable or unassign family rules.
+- iOS Screen Time tokens are never stored; only a random reference made by the app.
+
+## Phase 2: assumptions made (please confirm)
+1. Categories are a system catalog managed by the server; no user-made categories.
+   No categories are seeded.
+2. Family members see a family rule only when it is assigned to one of their devices.
+3. When a device joins or leaves a family, or is revoked, assignments and iOS selections that
+   no longer match its scope are deleted (audited). They are not restored automatically.
+4. A rule with no schedule is always on.
+
+## Phase 2: open items and limits
+- Rule modes (flexible, timed, cooldown, accountability) are not in the Phase 2 scope and have
+  no column yet; they need a forward migration before unlock behaviour is built.
+- Plan quotas (Free: 10 personal rules) are not enforced until billing tables exist.
+- Change capture is a no-op hook (`private.on_policy_change`). Nothing is queued until Phase 3,
+  which must add the outbox and build reconciliation jobs for all existing rules and devices.
+- `revision` counts rule, target, schedule and assignment changes, not category catalog changes.
+- A browser extension covers only its own browser. iOS enforcement needs Apple's Family
+  Controls entitlement and on-device authorisation.
+- Concurrent-session races were reasoned about but not load tested.
