@@ -100,3 +100,26 @@
 - No rate limit on unlock requests or activity ingestion; add it in Next.js.
 - Audit events from before Phase 4 are not copied to activity logs.
 - Concurrency was designed for but not load tested; retry on 40P01.
+
+## Phase 5: controls
+- Billing tables have no client write grants. Payment outcomes are recorded only by service_role.
+- Quotas are triggers with a lock on the profile or family row, so server writes are checked too.
+  Quota-checked writes reject REPEATABLE READ isolation.
+- 0029 removes PUBLIC/anon execute rights and asserts RLS, grants and search_path. It checks
+  only the state at apply time; later migrations must keep it.
+
+## Phase 5: assumptions made (please confirm)
+1. A family without a running Family plan cannot add members, invitations, rules or devices.
+2. past_due and cancelled keep access until the paid period ends. No grace period.
+3. Only full refunds are recorded; a refund removes that payment's period.
+4. Only the family owner buys or cancels the Family plan; owner/admin can see it.
+5. Pending invitations do not count toward the six members.
+6. Detaching a device to personal scope is allowed even when it exceeds the personal quota.
+7. Disabled rules count toward the rule limit.
+
+## Phase 5: open items and risks
+- Prices, billing intervals and audit/payment retention periods are not decided.
+- The server must verify Razorpay signatures and order amounts; SQL cannot.
+- Webhook events have no purge yet.
+- Quota concurrency was tested with four parallel device registrations only.
+- "No quotas yet" and "retention job not installed" in the earlier notes are now resolved.

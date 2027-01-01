@@ -1,4 +1,4 @@
-# ERD (Phases 1-4)
+# ERD (Phases 1-5)
 
 ```mermaid
 erDiagram
@@ -32,9 +32,15 @@ erDiagram
   UNLOCK_REQUESTS ||--o{ UNLOCK_DECISIONS : "history"
   PROFILES ||--o{ ACTIVITY_LOGS : "owns"
   PROFILES ||--o{ DAILY_USAGE_STATS : "owns"
+  SUBSCRIPTION_PLANS ||--o{ SUBSCRIPTIONS : "defines"
+  PROFILES |o--o{ SUBSCRIPTIONS : "owns (XOR family)"
+  FAMILIES |o--o{ SUBSCRIPTIONS : "owns (XOR user)"
+  SUBSCRIPTIONS ||--o{ PAYMENT_RECORDS : "paid by"
+  PROFILES |o--o{ PAYMENT_RECORDS : "payer"
 ```
 
-`private.audit_events` has no foreign keys on purpose.
+`private.audit_events` and `private.webhook_events` have no foreign keys on purpose.
+A subscription keeps no owner only after the owner account is deleted (`anonymized_at`).
 `policy_generation_jobs` is in `private`. Policy `scope_id` has no foreign key, so rows stay immutable.
 
 Phase 4 history and activity tables keep `rule_id`, `device_id`, `family_id` and `partnership_id`

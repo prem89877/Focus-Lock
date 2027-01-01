@@ -3,6 +3,19 @@
 -- by moving a request's stored timestamps back (pg_temp.age, superuser only).
 begin;
 
+-- Phase 5 fixture (rolled back with the test): this file does not test billing, so every new
+-- family gets a running Family plan.
+create function public.test_grant_family_plan() returns trigger
+language plpgsql security definer set search_path = '' as $f$
+begin
+  insert into public.subscriptions (scope_type, family_id, plan_id, status, current_period_end)
+  select 'family', new.id, p.id, 'active', now() + interval '1 day'
+    from public.subscription_plans p where p.code = 'family';
+  return null;
+end $f$;
+create trigger test_grant_family_plan after insert on public.families
+  for each row execute function public.test_grant_family_plan();
+
 create function pg_temp.login(p uuid) returns void language sql as
 $$ select set_config('request.jwt.claims', json_build_object('sub', p)::text, true) $$;
 create function pg_temp.ok(c boolean, m text) returns void language plpgsql as

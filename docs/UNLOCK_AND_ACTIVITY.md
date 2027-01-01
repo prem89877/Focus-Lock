@@ -56,9 +56,9 @@ A partner for a family rule must be an owner/admin of that family. Approvers use
 - Users read only their own rows. Family owner/admin use `get_family_usage_summary`
   (per-member totals, family scope only, at most 90 days).
 
-## Retention (temporary setup dependency)
-**Nothing deletes old rows yet.** Phase 5 must install and test the 90-day cleanup for
-`activity_logs` and `daily_usage_stats`. Do not go to production without it.
+## Retention
+Installed in Phase 5 (migration 0027): `purge_expired_activity()` deletes rows older than 90 days.
+It must be scheduled; see `BILLING_AND_RETENTION.md`.
 
 ## Limits
 - **Direct edits bypass the unlock workflow.** A rule manager can still disable, delete or edit a

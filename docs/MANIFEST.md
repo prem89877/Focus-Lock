@@ -25,5 +25,11 @@
 | 0021_unlock_functions.sql | unlock functions, auto-ending, unlocks in build input | 0013, 0016, 0019, 0020 |
 | 0022_activity_and_usage.sql | activity logs, daily stats, ingestion, family aggregates | 0010, 0017 |
 | 0023_audit_coverage.sql | audit indexes and events, activity mirroring | 0002, 0020, 0022 |
+| 0024_plans_and_subscriptions.sql | plans (seed), subscriptions, effective plan, RLS | 0003, 0004 |
+| 0025_payments_and_webhooks.sql | payments, webhook events, billing functions | 0002, 0024 |
+| 0026_quota_enforcement.sql | quota triggers, quota status | 0005, 0010, 0024 |
+| 0027_retention.sql | 90-day purge, optional pg_cron | 0022, 0025 |
+| 0028_account_deletion.sql | deletion blockers and preparation | 0019, 0024 |
+| 0029_final_hardening.sql | revoke PUBLIC/anon execute, security assertions | all |
 
-Phase 5 continues at 0024. Never edit an applied migration.
+Later changes continue at 0030. Never edit an applied migration.
