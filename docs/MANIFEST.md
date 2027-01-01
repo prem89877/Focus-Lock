@@ -20,5 +20,10 @@
 | 0016_policy_worker_functions.sql | claim, build input, publish, retry, health | 0015 |
 | 0017_device_sync_functions.sql | policy fetch, status report, recovery, staleness | 0008, 0014 |
 | 0018_policy_reconciliation.sql | initial builds for existing devices | 0015 |
+| 0019_accountability_partners.sql | partnerships, consent, RLS | 0003, 0007 |
+| 0020_unlock_requests_decisions.sql | unlock policy columns, state machine, decision history | 0010, 0015 |
+| 0021_unlock_functions.sql | unlock functions, auto-ending, unlocks in build input | 0013, 0016, 0019, 0020 |
+| 0022_activity_and_usage.sql | activity logs, daily stats, ingestion, family aggregates | 0010, 0017 |
+| 0023_audit_coverage.sql | audit indexes and events, activity mirroring | 0002, 0020, 0022 |
 
-Phase 4 continues at 0019. Never edit an applied migration.
+Phase 5 continues at 0024. Never edit an applied migration.

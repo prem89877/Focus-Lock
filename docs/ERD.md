@@ -1,4 +1,4 @@
-# ERD (Phases 1-3)
+# ERD (Phases 1-4)
 
 ```mermaid
 erDiagram
@@ -26,7 +26,16 @@ erDiagram
   ENFORCEMENT_POLICIES |o--o{ DEVICE_SYNC_STATES : "target and applied"
   DEVICES ||--o{ POLICY_GENERATION_JOBS : "queued builds"
   ENFORCEMENT_POLICIES |o--o{ POLICY_GENERATION_JOBS : "result"
+  PROFILES ||--o{ ACCOUNTABILITY_PARTNERS : "is protected by"
+  PROFILES |o--o{ ACCOUNTABILITY_PARTNERS : "acts as partner"
+  PROFILES ||--o{ UNLOCK_REQUESTS : "requests"
+  UNLOCK_REQUESTS ||--o{ UNLOCK_DECISIONS : "history"
+  PROFILES ||--o{ ACTIVITY_LOGS : "owns"
+  PROFILES ||--o{ DAILY_USAGE_STATS : "owns"
 ```
 
 `private.audit_events` has no foreign keys on purpose.
 `policy_generation_jobs` is in `private`. Policy `scope_id` has no foreign key, so rows stay immutable.
+
+Phase 4 history and activity tables keep `rule_id`, `device_id`, `family_id` and `partnership_id`
+without foreign keys, so deleting those rows does not rewrite history.

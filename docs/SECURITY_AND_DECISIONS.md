@@ -76,3 +76,27 @@
 - The checksum detects corruption; it is not a signature.
 - Concurrency was designed for (row locks, skip locked, unique indexes) but not load tested.
   A rare deadlock between concurrent changes is possible; callers should retry on 40P01.
+
+## Phase 4: controls
+- Unlock, decision, activity and statistics tables have no client write grants.
+- A trigger enforces the unlock state machine and cooldown for every writer; decisions are append-only.
+- The requester can never approve. Family admins see totals, not member activity rows.
+- No URLs or free text in activity or decisions; reasons are a fixed code list.
+
+## Phase 4: assumptions made (please confirm)
+1. Rules have an unlock mode (new columns); existing and new rules default to `cooldown`.
+2. A granted standard unlock lasts 15 minutes by default (1-1440 per rule).
+3. Pending requests expire after 24 hours; a finished cooldown can be used for 24 hours.
+4. The emergency day is the UTC day, counted per user across personal and family rules.
+5. Only role `member` needs approval for a family emergency; owner and admin are immediate.
+6. An accountability partner for a family rule must be an owner/admin of that family.
+7. A cooldown does not unlock by itself; the requester activates it.
+8. Anyone with the token (and the bound email, if set) can accept a partner invitation.
+
+## Phase 4: open items and risks
+- **Rule edits bypass unlocks:** managers can still disable, delete, unassign or change a
+  non-timed unlock mode. Blocking this changes Phase 2 behaviour and needs a product decision.
+- The 90-day retention job is not installed until Phase 5.
+- No rate limit on unlock requests or activity ingestion; add it in Next.js.
+- Audit events from before Phase 4 are not copied to activity logs.
+- Concurrency was designed for but not load tested; retry on 40P01.
