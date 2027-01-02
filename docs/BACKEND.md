@@ -213,3 +213,8 @@ status 30. Worker 30/min per IP.
 ## Phase 4: partners, unlocks, subscriptions, Razorpay
 
 See `PHASE4_API.md`.
+
+## Phase 5: activity, analytics, retention
+
+Endpoints, calculation rules, retention, security findings and limits: `docs/PHASE5_BACKEND.md`.
+Deployment checklist and troubleshooting: `docs/DEPLOYMENT.md`.

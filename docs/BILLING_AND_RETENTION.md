@@ -71,3 +71,7 @@ unlock requests and decisions, accountability links, activity logs, statistics. 
 in other users' invitations are cleared. Kept without the profile link: subscriptions, payment
 records (provider IDs, amounts). Audit events keep the bare user UUID.
 Backups and Razorpay's own records are outside this workflow.
+
+## Retention through the application
+`/api/internal/maintenance` now also calls `purge_expired_activity(10000)`. It needs `CRON_SECRET`
+and a scheduler (see `docs/DEPLOYMENT.md`). It can run alongside the `pg_cron` job.

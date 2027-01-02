@@ -32,7 +32,7 @@ const DOMAIN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z
  * Exact host name. Only case, surrounding space and one trailing dot are normalized.
  * URLs, ports, paths, wildcards, IP addresses and non-punycode names are rejected.
  */
-const domain = z
+export const domain = z
   .string()
   .max(300)
   .transform((value) => value.trim().toLowerCase().replace(/\.$/, ""))

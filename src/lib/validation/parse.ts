@@ -39,8 +39,12 @@ export async function readRawBody(request: Request, maxBytes = MAX_BODY_BYTES): 
   }
 }
 
-export async function parseBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.infer<T>> {
-  const text = await readRawBody(request);
+export async function parseBody<T extends z.ZodType>(
+  request: Request,
+  schema: T,
+  maxBytes = MAX_BODY_BYTES,
+): Promise<z.infer<T>> {
+  const text = await readRawBody(request, maxBytes);
   let body: unknown;
   try {
     body = JSON.parse(text);
