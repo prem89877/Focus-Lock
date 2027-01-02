@@ -18,9 +18,9 @@ export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T
 }
 
 /** Reads the body while counting bytes, so an oversized or chunked body is never buffered whole. */
-async function readLimited(request: Request): Promise<string> {
+export async function readRawBody(request: Request, maxBytes = MAX_BODY_BYTES): Promise<string> {
   const tooLarge = () => new AppError("VALIDATION_ERROR", "Request body is too large");
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) throw tooLarge();
+  if (Number(request.headers.get("content-length") ?? 0) > maxBytes) throw tooLarge();
   if (!request.body) return "";
 
   const reader = request.body.getReader();
@@ -31,7 +31,7 @@ async function readLimited(request: Request): Promise<string> {
     const { done, value } = await reader.read();
     if (done) return text + decoder.decode();
     size += value.byteLength;
-    if (size > MAX_BODY_BYTES) {
+    if (size > maxBytes) {
       await reader.cancel();
       throw tooLarge();
     }
@@ -40,7 +40,7 @@ async function readLimited(request: Request): Promise<string> {
 }
 
 export async function parseBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.infer<T>> {
-  const text = await readLimited(request);
+  const text = await readRawBody(request);
   let body: unknown;
   try {
     body = JSON.parse(text);

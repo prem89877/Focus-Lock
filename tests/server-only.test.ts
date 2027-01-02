@@ -9,6 +9,7 @@ const SERVER_ONLY_MODULES = [
   "src/lib/supabase/proxy.ts",
   "src/lib/supabase/admin.ts",
   "src/lib/security/session.ts",
+  "src/modules/payments/razorpay.ts",
 ];
 
 const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
@@ -40,7 +41,12 @@ test("the service-role key stays server only", () => {
     const trusted =
       file === credentialRoute ||
       file.startsWith(join("src", "app", "api", "device-sync")) ||
-      file === join("src", "app", "api", "internal", "policy-worker", "route.ts");
+      file.startsWith(join("src", "app", "api", "internal")) ||
+      file.startsWith(join("src", "app", "api", "payments")) ||
+      file === join("src", "app", "api", "webhooks", "razorpay", "route.ts");
+    if (file !== join("src", "modules", "payments", "config.ts")) {
+      assert.doesNotMatch(code, /RAZORPAY_(KEY_SECRET|WEBHOOK_SECRET)/, file);
+    }
     if (!trusted) {
       assert.doesNotMatch(code, /from ["'][^"']*supabase\/admin/, file);
     }

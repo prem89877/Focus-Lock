@@ -209,3 +209,7 @@ status 30. Worker 30/min per IP.
 - Subdomain matching is not defined by the schema: decide it before building clients.
 - The database does not stop disabling, editing or deleting a rule that has a timed lock or
   accountability mode. Decide this with the Phase 4 unlock API.
+
+## Phase 4: partners, unlocks, subscriptions, Razorpay
+
+See `PHASE4_API.md`.
