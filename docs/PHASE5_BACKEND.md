@@ -79,16 +79,20 @@ on local PostgreSQL, not on the live Supabase project.
 - Separate website and application block counts, and application usage time.
 - Family totals list active members only.
 
+Exact change proposals: `docs/PROPOSED_DB_CHANGES.md`.
+
 ## Testing
 - `npm test`: application layer with an in-memory database and mocked Razorpay.
-- `supabase/tests/001-006` on a disposable PostgreSQL with `tests/local/000_supabase_stub.sql`.
+- `bash scripts/db-tests.sh`: `supabase/tests/001-007` and parallel-session checks on a throwaway
+  PostgreSQL. CI (`.github/workflows/ci.yml`) runs it with typecheck, lint, tests and build.
 
-Scenarios A-D and F are exercised at database level (003, 004, 006) and E with mocks (phase4 tests,
-005). There is **no** HTTP end-to-end test against a real Supabase, Google or Razorpay account.
+Scenarios A-F run end to end at database level in `007`; Razorpay signature checks for E use mocks
+(phase4 tests). Concurrency checks: replayed ingest, daily emergency limit, duplicate webhook,
+device quota and parallel purge. There is **no** HTTP end-to-end test against a real Supabase, Google or Razorpay account.
 
 ## Performance (one Android phone, local PostgreSQL; indicative only)
 - 100,000 activity inserts with the roll-up trigger: about 70 s (about 0.7 ms per event).
 - Newest 51 activity rows of one user: under 1 ms using `activity_logs_user_idx`.
 - Purge of 10,000 log rows plus 445 statistics rows: about 0.45 s.
-- Not done: API load test, concurrent ingest load test.
+- Not done: API load test and sustained ingest load test.
 - Summary reads rows in chunks of 1,000 (limit 20,000); sync statistics use a fixed number of queries.
