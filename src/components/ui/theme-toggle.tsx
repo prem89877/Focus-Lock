@@ -1,9 +1,9 @@
 "use client";
 
-import { useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
-import { revealOrigin, revealTheme } from "../../lib/theme-reveal.ts";
+import { boxAt, revealOrigin, revealTheme } from "../../lib/theme-reveal.ts";
 import { parseTheme, THEME_KEY, THEMES, type Theme } from "../../lib/theme.ts";
 
 const CHANGE = "focuslock-theme-change";
@@ -53,22 +53,38 @@ function choose(theme: Theme) {
 }
 
 /** Animates only when the colours really change, e.g. not for System while already matching. */
-function pick(theme: Theme, event: MouseEvent<HTMLButtonElement>) {
+function pick(theme: Theme, event: { detail: number; clientX: number; clientY: number }, button: Element) {
   if (resolve(theme) === document.documentElement.getAttribute("data-theme")) {
     choose(theme);
     return;
   }
-  const origin = revealOrigin(event, event.currentTarget.getBoundingClientRect());
+  const origin = revealOrigin(event, button.getBoundingClientRect());
   // flushSync: the pressed button must be updated inside the new snapshot.
   revealTheme(origin, () => flushSync(() => choose(theme)));
 }
 
 export function ThemeToggle() {
   const current = useSyncExternalStore<Theme | null>(subscribe, read, () => null);
+  const group = useRef<HTMLDivElement>(null);
+
+  // During a reveal the browser sends taps to <html>, not to the buttons. Pass them on.
+  useEffect(() => {
+    const forward = (event: MouseEvent) => {
+      if (event.target !== document.documentElement || !group.current) return;
+      const buttons = [...group.current.querySelectorAll("button")];
+      const index = boxAt({ x: event.clientX, y: event.clientY }, buttons.map((b) => b.getBoundingClientRect()));
+      const theme = THEMES[index];
+      const button = buttons[index];
+      if (theme && button) pick(theme, event, button);
+    };
+    document.addEventListener("click", forward);
+    return () => document.removeEventListener("click", forward);
+  }, []);
+
   return (
-    <div className="theme-toggle glass" role="group" aria-label="Colour theme">
+    <div ref={group} className="theme-toggle glass" role="group" aria-label="Colour theme">
       {THEMES.map((theme) => (
-        <button key={theme} type="button" aria-pressed={current === theme} onClick={(event) => pick(theme, event)}>
+        <button key={theme} type="button" aria-pressed={current === theme} onClick={(event) => pick(theme, event, event.currentTarget)}>
           {theme.charAt(0).toUpperCase() + theme.slice(1)}
         </button>
       ))}
