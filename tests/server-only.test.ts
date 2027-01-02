@@ -29,7 +29,7 @@ test("the guard throws outside a server bundle", () => {
 });
 
 test("the service-role key stays server only", () => {
-  // Only the env validator reads it, and only the device credential route builds the client.
+  // Only the env validator reads it. The client is built only by these server routes.
   const credentialRoute = join("src", "app", "api", "devices", "[deviceId]", "credentials", "route.ts");
   for (const file of sources) {
     const code = readFileSync(file, "utf8");
@@ -37,7 +37,11 @@ test("the service-role key stays server only", () => {
       assert.doesNotMatch(code, /SERVICE_ROLE_KEY/, file);
     }
     assert.doesNotMatch(code, /NEXT_PUBLIC_[A-Z_]*SERVICE/, file);
-    if (file !== credentialRoute) {
+    const trusted =
+      file === credentialRoute ||
+      file.startsWith(join("src", "app", "api", "device-sync")) ||
+      file === join("src", "app", "api", "internal", "policy-worker", "route.ts");
+    if (!trusted) {
       assert.doesNotMatch(code, /from ["'][^"']*supabase\/admin/, file);
     }
     if (/^["']use client["']/m.test(code)) {

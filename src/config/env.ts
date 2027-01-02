@@ -27,6 +27,8 @@ const serviceEnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).refine(isPrivilegedKey, "must be a service-role/secret key"),
 });
 
+const cronEnvSchema = z.object({ CRON_SECRET: z.string().min(32) });
+
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
 
 export class EnvError extends Error {
@@ -73,4 +75,13 @@ export function getAppUrl(): string {
 /** Server only: Next.js never inlines this into client bundles (no NEXT_PUBLIC_ prefix). */
 export function getServiceRoleKey(): string {
   return parseServiceRoleKey({ SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY });
+}
+
+export function parseCronSecret(source: Record<string, string | undefined>): string {
+  return validate(cronEnvSchema, source).CRON_SECRET;
+}
+
+/** Server only: authenticates invocations of the policy worker. */
+export function getCronSecret(): string {
+  return parseCronSecret({ CRON_SECRET: process.env.CRON_SECRET });
 }

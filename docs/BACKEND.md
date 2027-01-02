@@ -1,4 +1,4 @@
-# Backend (Phases 1 and 2)
+# Backend (Phases 1 to 3)
 
 Next.js App Router + TypeScript + Supabase. The SQL in `supabase/migrations` is authoritative; the app does not change it. Nothing here blocks websites or apps: enforcement belongs to future extensions and native clients.
 
@@ -128,3 +128,84 @@ A fixed-window limiter in process memory. It is per instance and resets on resta
 - Registering straight into family scope: a user at their personal limit cannot add a new family device.
 
 Family ownership transfer and archiving exist in the database but have no endpoint, as Phase 2 did not ask for them.
+
+## Phase 3: categories, rules, policies, device sync
+
+All writes use the database functions of migrations 0013, 0016, 0017 and 0026. No SQL changed.
+Every request below needs a signed-in user unless it says "device" or "worker". Responses use the
+shared shape. Lists take `limit` (1-100, default 50) and `offset` and return `items` and `hasMore`.
+Errors: 400 validation, 401, 403, 404 (also for rows hidden by RLS), 409 conflict or quota, 429, 500.
+
+### Endpoints
+| Method and path | Who | Input |
+|---|---|---|
+| GET `/api/blocking-categories`, `/{id}` | user | active categories only, read only |
+| GET `/api/blocking-categories/{id}/entries` | user | `type=domain\|app` |
+| GET `/api/blocking-rules` | user | `scope`, `familyId`, `enabled` |
+| POST `/api/blocking-rules` | owner; family owner/admin | `{name, familyId?}` |
+| GET `/api/blocking-rules/{id}` | viewer | |
+| PATCH, DELETE `/api/blocking-rules/{id}` | manager | `{name?, enabled?}` |
+| GET, POST `.../targets` | viewer, manager | see target formats |
+| DELETE `.../targets/{targetId}` | manager | no update: remove and add |
+| GET, POST `.../schedules` | viewer, manager | `{days, startTime, endTime, timezone}` |
+| PATCH, DELETE `.../schedules/{scheduleId}` | manager | PATCH replaces all four fields |
+| GET, POST `.../devices` | viewer, manager | `{deviceId}` |
+| DELETE `.../devices/{deviceId}` | manager | |
+| GET `/api/device-sync/policy` | device | `knownVersion?`, `knownChecksum?` |
+| POST `/api/device-sync/acknowledge` | device | `{sequence, version, checksum, outcome, errorCode?}` |
+| POST `/api/device-sync/status` | device | no body; heartbeat and server state |
+| GET, POST `/api/internal/policy-worker` | worker | `reconcile=true` optional |
+
+Manager = owner of a personal rule, or owner/admin of the rule's family. Viewer = manager or the
+user of an assigned device. Scope is fixed at creation.
+
+### Rule lifecycle and quotas
+Create, add targets, add schedules, assign devices; each step is its own transaction. A rule with no
+target blocks nothing, and a rule with no schedule applies at all times. `enabled` switches it off and
+on. DELETE removes the row (audit event kept). The 0026 trigger locks the scope and counts **all
+existing rules, enabled or not**: Free 10, Premium and Family unlimited; family rules need an active
+Family plan. After a downgrade nothing is removed and only new creation is refused.
+
+### Target formats
+- `{type:"domain", domain}`: exact host name; lower-cased, one trailing dot removed. Use punycode.
+- `{type:"category", categoryId}`: active categories.
+- `{type:"app", platform:"android"|"macos"|"windows", appIdentifier}`.
+- `{type:"ios_selection", selectionRef, deviceId}`: opaque reference kept by the iOS app.
+
+### Schedules
+ISO days (1 = Monday) of the start day; `HH:MM`, end may be `24:00`, end before start is overnight.
+`timezone` is `UTC` or an IANA name, stored per schedule; DST behaviour is in POLICY_SYNC.md.
+Overlapping schedules and rules combine as a union (all rules block, so there is no priority).
+
+### Policy document and worker
+The database queues jobs by trigger. The worker claims them (lease 120 s, SKIP LOCKED), compiles and
+publishes. Document: see POLICY_SYNC.md, plus `unlocks[] {rule_id, request_id, expires_at}` (the
+client must end an unlock at `expires_at`). Arrays are sorted and de-duplicated; an unchanged
+document creates no new version. Retries use exponential backoff, 8 attempts, then `failed`
+(`retry_failed_policy_job`). `reconcile=true` queues devices that never had a policy.
+A run claims up to 50 jobs within about 20 s.
+
+**Setup needed:** set `CRON_SECRET` (32+ random characters) and `SUPABASE_SERVICE_ROLE_KEY`, then
+configure a scheduler (for example Vercel Cron) to call the worker with
+`Authorization: Bearer <CRON_SECRET>`. No scheduler is configured in this repository, so until one
+is, no policy is generated.
+
+### Device sync
+`Authorization: Bearer <secret>` from the credential endpoint of Phase 2. Policy status is
+`not_ready` (keep the last policy), `up_to_date` or `update` (`documentText`; verify SHA-256).
+Only full documents are delivered. `last_delivered_at` records a fetch, including `up_to_date`.
+Only `applied` or `failed` reports change applied state. `sequence` must increase; after a reinstall
+continue from `lastReportSequence`. The backend cannot guarantee offline enforcement.
+
+### Rate limits (in memory, per instance)
+Rule writes 60/min per user. Device: 600/min per IP; per credential policy 60, acknowledge 30,
+status 30. Worker 30/min per IP.
+
+### Limits of the current schema
+- No function creates a rule with its targets, schedules and devices in one transaction.
+- No rule description or type, no target update function, no per-rule target limit (a document over
+  1 MiB fails its job).
+- Reports cannot store client version, client time or a separate "received" state.
+- Subdomain matching is not defined by the schema: decide it before building clients.
+- The database does not stop disabling, editing or deleting a rule that has a timed lock or
+  accountability mode. Decide this with the Phase 4 unlock API.

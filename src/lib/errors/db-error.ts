@@ -18,6 +18,8 @@ const QUOTA_NAMES: Record<string, string> = {
   personal_devices: "personal devices",
   family_devices: "family devices",
   family_members: "family members",
+  personal_rules: "personal blocking rules",
+  family_rules: "family blocking rules",
 };
 
 /** Maps a PostgREST/Postgres error to a safe AppError. Database text is never forwarded. */

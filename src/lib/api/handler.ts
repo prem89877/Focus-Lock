@@ -32,3 +32,17 @@ export function route<P extends object = object>(handler: (request: Request, par
     }
   };
 }
+
+/**
+ * For device and worker routes, which authenticate with a bearer secret and never with cookies,
+ * so there is nothing for CSRF to abuse. Browser extensions send an Origin and must not be blocked.
+ */
+export function deviceRoute(handler: (request: Request) => Promise<Response>) {
+  return async (request: Request): Promise<Response> => {
+    try {
+      return await handler(request);
+    } catch (error) {
+      return fail(error);
+    }
+  };
+}
