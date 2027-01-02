@@ -191,8 +191,8 @@ test("schedule validation and readable form", () => {
 });
 
 test("navigation marks later sections and builds breadcrumbs", () => {
-  assert.equal(NAV.length, 10);
-  assert.deepEqual(NAV.filter((i) => i.ready).map((i) => i.slug), ["", "devices", "rules", "categories", "family", "accountability", "unlock-requests", "subscriptions", "settings"]);
+  assert.equal(NAV.length, 11);
+  assert.deepEqual(NAV.filter((i) => i.ready).map((i) => i.slug), ["", "devices", "rules", "categories", "family", "accountability", "unlock-requests", "subscriptions", "activity", "analytics", "settings"]);
   assert.equal(isActive("/dashboard/devices/x", "devices"), true);
   assert.equal(isActive("/dashboard/devices", ""), false);
   assert.deepEqual(breadcrumbs("/dashboard/rules/new").map((c) => c.label), ["Dashboard", "Blocking Rules", "New"]);

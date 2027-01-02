@@ -6,7 +6,6 @@ import { Badge, ErrorState, Loading, QuotaList } from "../../components/ui/state
 import { useResource } from "../../hooks/use-resource.ts";
 import {
   getQuota,
-  getSummary,
   listActivity,
   listDevices,
   listDeviceSync,
@@ -14,7 +13,10 @@ import {
   listPendingUnlocks,
   listRules,
 } from "../../services/focus.ts";
-import { activityLabel, deviceHealth, formatTime } from "../app/status.ts";
+import { getStats } from "../../services/insights.ts";
+import { BlockingChart } from "../analytics/blocking-chart.tsx";
+import { describeActivity, hasEvents, metric } from "../app/insights.ts";
+import { deviceHealth, formatTime } from "../app/status.ts";
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
@@ -31,7 +33,7 @@ export function Overview() {
     return { items: list.items, sync: new Map(sync.map((s) => [s.deviceId, s])) };
   }, 60_000);
   const rules = useResource("dash-rules", listRules);
-  const summary = useResource("dash-summary", getSummary);
+  const summary = useResource("dash-summary", () => getStats());
   const unlocks = useResource("dash-unlocks", listPendingUnlocks);
   const activity = useResource("dash-activity", () => listActivity(8));
   const quota = useResource("dash-quota", async () => {
@@ -55,7 +57,8 @@ export function Overview() {
     .sort()
     .at(-1);
   const activeRules = rules.data?.items.filter((r) => r.enabled) ?? [];
-  const show = (value: number | string | undefined) => value ?? "…";
+  // The default range is the last 7 UTC days, so its last row is today.
+  const todayStats = summary.data?.days.at(-1);
 
   return (
     <>
@@ -75,16 +78,33 @@ export function Overview() {
       {all.map((resource, index) => resource.error && <ErrorState key={index} error={resource.error} retry={resource.reload} />)}
 
       <section className="stats" aria-label="Summary">
-        <Stat label="Registered devices" value={show(devices.data?.items.length)} />
-        <Stat label="Active devices" value={show(devices.data && active.length)} />
-        <Stat label="Active rules" value={show(rules.data && activeRules.length)} />
-        <Stat label="Blocked attempts, 7 days" value={show(summary.data?.totals.blockedAttempts)} />
-        <Stat label="Enforcement events, 7 days" value={show(summary.data?.totals.enforcementEvents)} />
+        <Stat label="Registered devices" value={metric(devices.data?.items.length, devices.error)} />
+        <Stat label="Active devices" value={metric(devices.data && active.length, devices.error)} />
+        <Stat label="Active rules" value={metric(rules.data && activeRules.length, rules.error)} />
+        <Stat label="Blocked attempts today (UTC)" value={metric(todayStats?.blockedAttempts, summary.error)} />
+        <Stat label="Enforcement events today (UTC)" value={metric(todayStats?.enforcementEvents, summary.error)} />
+        <Stat label="Blocked attempts, 7 days" value={metric(summary.data?.totals.blockedAttempts, summary.error)} />
+        <Stat label="Enforcement events, 7 days" value={metric(summary.data?.totals.enforcementEvents, summary.error)} />
         <Stat
           label="Pending unlock requests"
-          value={show(unlocks.data && `${unlocks.data.items.length}${unlocks.data.hasMore ? "+" : ""}`)}
+          value={metric(unlocks.data && `${unlocks.data.items.length}${unlocks.data.hasMore ? "+" : ""}`, unlocks.error)}
         />
-        <Stat label="Devices with latest policy" value={show(devices.data && `${applied} of ${active.length}`)} />
+        <Stat label="Devices with latest policy" value={metric(devices.data && `${applied} of ${active.length}`, devices.error)} />
+      </section>
+
+      <p className="muted">Blocked and enforcement numbers are your own activity, personal and family combined.</p>
+
+      <section className="card">
+        <h2>Last 7 days</h2>
+        {!summary.data && !summary.error && <Loading />}
+        {summary.error && !summary.data && <p className="muted">Statistics are unavailable.</p>}
+        {summary.data &&
+          (hasEvents(summary.data.totals) ? (
+            <BlockingChart days={summary.data.days} grouping="day" />
+          ) : (
+            <p className="muted">No usage statistics were recorded in the last 7 days.</p>
+          ))}
+        <Link href="/dashboard/analytics">Open analytics</Link>
       </section>
 
       <div className="grid">
@@ -143,13 +163,13 @@ export function Overview() {
             <ul className="list">
               {activity.data?.items.map((entry) => (
                 <li key={entry.id} className="item">
-                  <span>{activityLabel(entry)}</span>
+                  <span>{describeActivity(entry)}</span>
                   <span className="muted">{formatTime(entry.occurredAt)}</span>
                 </li>
               ))}
             </ul>
           )}
-          <Link href="/dashboard/activity">Activity Logs (coming later)</Link>
+          <Link href="/dashboard/activity">View all activity</Link>
         </section>
 
         <section className="card">

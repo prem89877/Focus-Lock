@@ -8,7 +8,8 @@ export const NAV = [
   { slug: "accountability", label: "Accountability", ready: true },
   { slug: "unlock-requests", label: "Unlock Requests", ready: true },
   { slug: "subscriptions", label: "Subscriptions", ready: true },
-  { slug: "activity", label: "Activity Logs", ready: false },
+  { slug: "activity", label: "Activity Logs", ready: true },
+  { slug: "analytics", label: "Analytics", ready: true },
   { slug: "settings", label: "Settings", ready: true },
 ] as const;
 

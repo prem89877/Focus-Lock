@@ -10,6 +10,17 @@
 - `src/services`: `api-client.ts`, `auth.ts`, `focus.ts`, `family.ts`, `billing.ts` (typed calls to existing routes).
   `src/hooks`: loading and single-flight writes.
 
+## Activity and analytics (Phase 5)
+- `/dashboard/activity`: filters for category, device, scope, family, UTC dates and order; server pagination; inline details.
+- `/dashboard/analytics`: daily statistics with day, week or month grouping (summed in the browser from daily rows),
+  per-device totals, unlock and sync reports, and per-member family totals for owners and admins.
+- `src/services/insights.ts`, `src/features/app/insights.ts`, `src/features/activity`, `src/features/analytics`.
+- Charts are plain HTML and CSS with a table alternative. No charting library.
+- The server deletes activity logs and daily statistics after 90 days. The browser deletes nothing.
+
+Not supported by the backend, so not built: activity search and status filter, export, category or rule analytics,
+separate website and application counts, and a separate acknowledgement stage.
+
 ## Auth and protection
 - The browser calls only the existing `/api/*` routes. Sessions stay in Supabase SSR cookies.
 - `src/proxy.ts` redirects signed-out visitors from `/dashboard`. The dashboard layout verifies the user on the server.

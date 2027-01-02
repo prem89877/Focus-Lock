@@ -7,6 +7,7 @@ import { getSessionUser } from "../../features/auth/session.ts";
 import "./dashboard.css";
 import "./phase3.css";
 import "./phase4.css";
+import "./phase5.css";
 
 export const dynamic = "force-dynamic";
 

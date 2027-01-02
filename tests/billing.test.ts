@@ -138,6 +138,6 @@ test("new browser code holds no server secrets", () => {
 
 test("navigation covers the new sections", () => {
   assert.equal(NAV.find((n) => n.slug === "settings")?.ready, true);
-  assert.equal(NAV.find((n) => n.slug === "activity")?.ready, false);
+  assert.equal(NAV.find((n) => n.slug === "activity")?.ready, true);
   assert.equal(breadcrumbs("/dashboard/subscriptions/payments").at(-1)!.label, "Payments");
 });
