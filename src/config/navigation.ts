@@ -7,9 +7,9 @@ export const NAV = [
   { slug: "family", label: "Family", ready: true },
   { slug: "accountability", label: "Accountability", ready: true },
   { slug: "unlock-requests", label: "Unlock Requests", ready: true },
-  { slug: "subscriptions", label: "Subscriptions", ready: false },
+  { slug: "subscriptions", label: "Subscriptions", ready: true },
   { slug: "activity", label: "Activity Logs", ready: false },
-  { slug: "settings", label: "Settings", ready: false },
+  { slug: "settings", label: "Settings", ready: true },
 ] as const;
 
 export const navHref = (slug: string) => (slug ? `/dashboard/${slug}` : "/dashboard");
@@ -17,7 +17,7 @@ export const navHref = (slug: string) => (slug ? `/dashboard/${slug}` : "/dashbo
 export const isActive = (pathname: string, slug: string) =>
   slug ? pathname === navHref(slug) || pathname.startsWith(`${navHref(slug)}/`) : pathname === "/dashboard";
 
-const LEAVES: Record<string, string> = { new: "New", approvals: "Approvals" };
+const LEAVES: Record<string, string> = { new: "New", approvals: "Approvals", payments: "Payments" };
 
 export function breadcrumbs(pathname: string): { label: string; href: string }[] {
   const [, slug, leaf] = pathname.split("/").filter(Boolean);

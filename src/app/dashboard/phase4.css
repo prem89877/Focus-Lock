@@ -1,0 +1,9 @@
+/* Phase 4 additions. Colours come from the tokens in globals.css. */
+.plans { list-style: none; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.plan { align-content: start; }
+.plan h3 { font-size: 1.05rem; }
+.plan.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.limits { list-style: none; display: grid; }
+.limits li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.app input[readonly] { color: var(--muted); }
+.app [id] { scroll-margin-top: 90px; }

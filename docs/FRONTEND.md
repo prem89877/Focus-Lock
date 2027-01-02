@@ -2,10 +2,13 @@
 
 ## Layout
 - `src/app/(auth)`: login, signup, forgot-password, reset-password.
-- `src/app/dashboard`: protected app. Overview, devices, rules, categories, family, accountability, unlock requests, and `[section]` placeholders.
+- `src/app/dashboard`: protected app. Overview, devices, rules, categories, family, accountability, unlock requests,
+  subscriptions, payments, settings, and `[section]` placeholders.
 - `src/components/app`: sidebar, mobile drawer, top bar, breadcrumbs. `src/components/ui`: shared fields, states, dialog, theme toggle.
-- `src/features`: auth, dashboard, devices, categories, rules, family, accountability, unlocks, and `app/` (pure status and permission logic, invitation forms).
-- `src/services`: `api-client.ts`, `auth.ts`, `focus.ts`, `family.ts` (typed calls to existing routes). `src/hooks`: loading and single-flight writes.
+- `src/features`: auth, dashboard, devices, categories, rules, family, accountability, unlocks, subscriptions, settings,
+  and `app/` (pure status, permission and checkout logic, invitation forms).
+- `src/services`: `api-client.ts`, `auth.ts`, `focus.ts`, `family.ts`, `billing.ts` (typed calls to existing routes).
+  `src/hooks`: loading and single-flight writes.
 
 ## Auth and protection
 - The browser calls only the existing `/api/*` routes. Sessions stay in Supabase SSR cookies.
@@ -26,9 +29,22 @@
   standard requests to the chosen partner.
 - Emergency eligibility is decided by the server at request time.
 
+## Subscriptions and payments
+- Individual and family subscriptions are shown separately. Owners and admins can read family billing; only the owner
+  can buy or cancel.
+- Limits and prices come from `/api/subscription-plans`. Without server price configuration, plans cannot be bought.
+- Payments are one-time Razorpay orders for a period. There is no automatic renewal.
+- Razorpay Checkout is loaded from `checkout.razorpay.com`. Success is shown only after the server verifies it.
+- The browser keeps only order references and idempotency keys in `localStorage`.
+
+## Settings
+- Profile: display name and time zone. Email is read-only.
+- Password changes use the emailed recovery link, because the API accepts a new password only in a recovery session.
+
 ## External configuration
 - Supabase: enable the Email and Google providers; add `<APP_URL>/api/auth/callback` to the redirect URLs.
 - Google Cloud: OAuth client that uses the Supabase callback URL.
+- Razorpay: keys, webhook secret, period and prices. Use test-mode keys outside production.
 - Environment: see `.env.example`.
 
 ## Missing backend capabilities
@@ -37,7 +53,7 @@
 - Rules have no description, type or schedule enabled/disabled field. Removing all time windows makes a rule always on.
 - No transactional rule creation with children: a partial failure is reported and the rule is kept.
 - No offline flag; "Sync overdue" is the nearest state.
-- No notifications API: top-bar alerts are derived from device sync state.
+- No notifications API or notification preferences: top-bar alerts are derived from device sync state.
 - Categories have no entry counts or applicable-target field.
 - Quota `personal_rules` counts all rules, including inactive ones.
 - No list of received invitations, no decline, and no invitation email.
@@ -46,9 +62,14 @@
 - The approvals list has no approval type, device details or past decisions.
 - No separate device acknowledgement stage for unlocks.
 - Unlock history filters by stored status and has no server sort.
+- No payment list, receipt or refund-detail routes. The payments page covers orders started in this browser and
+  lookup by order reference.
+- No resume-cancellation route, scheduled downgrade or plan-change proration.
+- No account deletion route (the database functions exist), email change, or "sign out other sessions" route.
 
 ## Known gaps
 - Signup has no full-name field: the register API does not accept one.
 - Tests cover logic and API calls with a mocked `fetch`. There are no component, browser, theme-rendering or
   responsive tests (no DOM test framework installed).
+- No real or test-mode Razorpay transaction has been run.
 - Flows are not tested against a real Supabase project.
