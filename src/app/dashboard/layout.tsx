@@ -5,6 +5,7 @@ import { AppShell } from "../../components/app/app-shell.tsx";
 import { ROUTES } from "../../config/routes.ts";
 import { getSessionUser } from "../../features/auth/session.ts";
 import "./dashboard.css";
+import "./phase3.css";
 
 export const dynamic = "force-dynamic";
 

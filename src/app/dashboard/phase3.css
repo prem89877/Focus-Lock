@@ -1,0 +1,6 @@
+/* Phase 3 additions. Everything else comes from dashboard.css and the tokens in globals.css. */
+:root { --warn: #92400e; }
+:root[data-theme="dark"] { --warn: #fbbf24; }
+.badge.warn { color: var(--warn); }
+.code { display: block; padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius); font-size: 0.95rem; word-break: break-all; user-select: all; }
+.timer { font-size: 1.8rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
