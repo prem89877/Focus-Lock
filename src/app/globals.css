@@ -50,11 +50,16 @@
 body {
   min-height: 100dvh;
   color: var(--text);
-  background: radial-gradient(60rem 40rem at 0% 0%, var(--glow-1), transparent 70%), radial-gradient(50rem 40rem at 100% 100%, var(--glow-2), transparent 70%), var(--bg);
+  background: var(--bg);
   font: 16px/1.55 var(--font-inter, "Inter"), "Geist", system-ui, sans-serif;
   overflow-wrap: anywhere;
   transition: background-color 0.2s, color 0.2s;
 }
+/* Glow sits on a fixed layer so it never tiles or seams at the screen edges. */
+html { background: var(--bg); }
+body { isolation: isolate; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60rem 40rem at 0% 0%, var(--glow-1), transparent 70%), radial-gradient(50rem 40rem at 100% 100%, var(--glow-2), transparent 70%); }
 h1 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.015em; margin-bottom: 20px; }
 a { color: var(--link); text-underline-offset: 3px; }
 .brand { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; }
@@ -67,14 +72,14 @@ a { color: var(--link); text-underline-offset: 3px; }
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
 }
-.auth { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 20px; padding: 20px; }
+.auth { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 20px; padding: 20px; }
 .panel { width: 100%; max-width: 400px; border-radius: var(--radius-lg); padding: 28px 22px; }
 
 form { display: grid; gap: 16px; }
 .field { display: grid; gap: 6px; }
 label { font-weight: 500; font-size: 0.93rem; }
 .control { display: flex; gap: 8px; }
-input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; font: inherit; color: var(--text); background: var(--glass-strong); border: 1px solid var(--control-line); border-radius: var(--radius); }
+input { flex: 1; width: 100%; min-width: 0; min-height: 46px; padding: 0 12px; font: inherit; color: var(--text); background: var(--glass-strong); border: 1px solid var(--control-line); border-radius: var(--radius); }
 input::placeholder { color: var(--muted); }
 input:focus { border-color: var(--accent); }
 input[aria-invalid="true"] { border-color: var(--danger); }
