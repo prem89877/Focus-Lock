@@ -21,20 +21,40 @@ const publicEnvSchema = z.object({
     .refine((key) => !isPrivilegedKey(key), "must not be a service-role/secret key"),
 });
 
+const appUrlSchema = z.object({ APP_URL: z.url({ protocol: /^https?$/ }) });
+
+const serviceEnvSchema = z.object({
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).refine(isPrivilegedKey, "must be a service-role/secret key"),
+});
+
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
 
 export class EnvError extends Error {
   override name = "EnvError";
 }
 
-/** Pure validator. Error messages name the variables, never their values. */
-export function parsePublicEnv(source: Record<string, string | undefined>): PublicEnv {
-  const result = publicEnvSchema.safeParse(source);
+/** Error messages name the variables, never their values. */
+function validate<T extends z.ZodType>(schema: T, source: Record<string, string | undefined>): z.infer<T> {
+  const result = schema.safeParse(source);
   if (!result.success) {
     const names = [...new Set(result.error.issues.map((issue) => issue.path.join(".")))];
     throw new EnvError(`Missing or invalid environment variables: ${names.join(", ")}`);
   }
   return result.data;
+}
+
+/** Pure validator. */
+export function parsePublicEnv(source: Record<string, string | undefined>): PublicEnv {
+  return validate(publicEnvSchema, source);
+}
+
+/** Origin of this application, used to build auth redirect URLs. Never taken from request headers. */
+export function parseAppUrl(source: Record<string, string | undefined>): string {
+  return new URL(validate(appUrlSchema, source).APP_URL).origin;
+}
+
+export function parseServiceRoleKey(source: Record<string, string | undefined>): string {
+  return validate(serviceEnvSchema, source).SUPABASE_SERVICE_ROLE_KEY;
 }
 
 /** Read lazily so that a build does not require configuration. */
@@ -44,4 +64,13 @@ export function getPublicEnv(): PublicEnv {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   });
+}
+
+export function getAppUrl(): string {
+  return parseAppUrl({ APP_URL: process.env.APP_URL });
+}
+
+/** Server only: Next.js never inlines this into client bundles (no NEXT_PUBLIC_ prefix). */
+export function getServiceRoleKey(): string {
+  return parseServiceRoleKey({ SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY });
 }

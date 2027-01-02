@@ -7,6 +7,7 @@ import { test } from "node:test";
 const SERVER_ONLY_MODULES = [
   "src/lib/supabase/server.ts",
   "src/lib/supabase/proxy.ts",
+  "src/lib/supabase/admin.ts",
   "src/lib/security/session.ts",
 ];
 
@@ -27,12 +28,20 @@ test("the guard throws outside a server bundle", () => {
   );
 });
 
-test("no service-role key is used and client components avoid server modules", () => {
+test("the service-role key stays server only", () => {
+  // Only the env validator reads it, and only the device credential route builds the client.
+  const credentialRoute = join("src", "app", "api", "devices", "[deviceId]", "credentials", "route.ts");
   for (const file of sources) {
     const code = readFileSync(file, "utf8");
-    assert.doesNotMatch(code, /SERVICE_ROLE_KEY/, file);
+    if (file !== join("src", "config", "env.ts")) {
+      assert.doesNotMatch(code, /SERVICE_ROLE_KEY/, file);
+    }
+    assert.doesNotMatch(code, /NEXT_PUBLIC_[A-Z_]*SERVICE/, file);
+    if (file !== credentialRoute) {
+      assert.doesNotMatch(code, /from ["'][^"']*supabase\/admin/, file);
+    }
     if (/^["']use client["']/m.test(code)) {
-      assert.doesNotMatch(code, /(supabase\/(server|proxy)|security\/session)/, file);
+      assert.doesNotMatch(code, /(supabase\/(server|proxy|admin)|security\/session|config\/env.*ServiceRole)/, file);
     }
   }
 });

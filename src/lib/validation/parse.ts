@@ -1,6 +1,11 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 import { AppError } from "../errors/app-error.ts";
+
+export const MAX_BODY_BYTES = 16 * 1024;
+
+/** Any UUID-shaped identifier, as Postgres accepts it. */
+export const uuid = z.guid();
 
 export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
   const result = schema.safeParse(input);
@@ -12,10 +17,33 @@ export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T
   );
 }
 
+/** Reads the body while counting bytes, so an oversized or chunked body is never buffered whole. */
+async function readLimited(request: Request): Promise<string> {
+  const tooLarge = () => new AppError("VALIDATION_ERROR", "Request body is too large");
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) throw tooLarge();
+  if (!request.body) return "";
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      throw tooLarge();
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 export async function parseBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.infer<T>> {
+  const text = await readLimited(request);
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(text);
   } catch {
     throw new AppError("VALIDATION_ERROR", "Request body must be valid JSON");
   }
