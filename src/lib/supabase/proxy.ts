@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv, type PublicEnv } from "../../config/env.ts";
 import type { Database } from "../../types/database.types.ts";
 
-/** Refreshes the auth session cookies. It does not authorize anything. */
+/** Refreshes the auth session cookies. `signedIn` is only a routing hint, it authorizes nothing. */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -15,7 +15,7 @@ export async function updateSession(request: NextRequest) {
     env = getPublicEnv();
   } catch {
     // Unconfigured: let pages load; Supabase clients report the clear error when used.
-    return response;
+    return { response, signedIn: false };
   }
 
   const supabase = createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
@@ -30,6 +30,6 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getClaims();
-  return response;
+  const { data } = await supabase.auth.getClaims();
+  return { response, signedIn: Boolean(data?.claims) };
 }
