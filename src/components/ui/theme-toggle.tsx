@@ -1,7 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 
+import { revealOrigin, revealTheme } from "../../lib/theme-reveal.ts";
 import { parseTheme, THEME_KEY, THEMES, type Theme } from "../../lib/theme.ts";
 
 const CHANGE = "focuslock-theme-change";
@@ -16,10 +18,13 @@ function read(): Theme {
   }
 }
 
-function apply() {
-  const theme = read();
+function resolve(theme: Theme): "light" | "dark" {
   const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  return dark ? "dark" : "light";
+}
+
+function apply() {
+  document.documentElement.setAttribute("data-theme", resolve(read()));
 }
 
 /** Also follows system changes and choices made in other tabs. */
@@ -47,12 +52,23 @@ function choose(theme: Theme) {
   dispatchEvent(new Event(CHANGE));
 }
 
+/** Animates only when the colours really change, e.g. not for System while already matching. */
+function pick(theme: Theme, event: MouseEvent<HTMLButtonElement>) {
+  if (resolve(theme) === document.documentElement.getAttribute("data-theme")) {
+    choose(theme);
+    return;
+  }
+  const origin = revealOrigin(event, event.currentTarget.getBoundingClientRect());
+  // flushSync: the pressed button must be updated inside the new snapshot.
+  revealTheme(origin, () => flushSync(() => choose(theme)));
+}
+
 export function ThemeToggle() {
   const current = useSyncExternalStore<Theme | null>(subscribe, read, () => null);
   return (
     <div className="theme-toggle glass" role="group" aria-label="Colour theme">
       {THEMES.map((theme) => (
-        <button key={theme} type="button" aria-pressed={current === theme} onClick={() => choose(theme)}>
+        <button key={theme} type="button" aria-pressed={current === theme} onClick={(event) => pick(theme, event)}>
           {theme.charAt(0).toUpperCase() + theme.slice(1)}
         </button>
       ))}

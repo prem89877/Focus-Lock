@@ -125,3 +125,19 @@ a:not(.button):active { color: var(--text); background: var(--press); border-rad
   .button:hover, .reveal:hover { transform: none !important; }
 }
 .theme-toggle button:active, .theme-toggle button[aria-pressed="true"]:active { color: var(--text); background: var(--press); border-radius: 999px; }
+
+/* Theme change: the new theme grows as a circle from the tapped point, with two soft rings. */
+@property --theme-reveal { syntax: "<length>"; inherits: false; initial-value: 0px; }
+:root[data-theme-reveal] * { transition: none !important; }
+:root[data-theme-reveal]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+:root[data-theme-reveal]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  mask-image: radial-gradient(circle at var(--reveal-x) var(--reveal-y),
+    #000 var(--theme-reveal),
+    rgb(0 0 0 / 0.65) var(--theme-reveal) calc(var(--theme-reveal) + 24px),
+    rgb(0 0 0 / 0.3) calc(var(--theme-reveal) + 24px) calc(var(--theme-reveal) + 56px),
+    transparent calc(var(--theme-reveal) + 56px));
+  animation: theme-reveal 0.45s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+:root[data-theme-reveal] body { transition: none !important; }
+@keyframes theme-reveal { from { --theme-reveal: 0px; } to { --theme-reveal: var(--reveal-max); } }
